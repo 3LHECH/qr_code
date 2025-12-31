@@ -1,0 +1,233 @@
+{% include "main_template/base.html" %}
+{% load static %}
+
+{% block content %}
+
+<main class="min-h-screen flex flex-col items-center py-12 px-4 sm:px-6 lg:px-8 bg-gray-50">
+    <div class="max-w-7xl w-full bg-white p-6 sm:p-8 rounded-xl shadow-2xl border border-gray-200/50">
+
+        <div class="flex justify-between items-center mb-8 border-b pb-4 border-gray-200">
+            <h1 class="text-4xl font-extrabold text-blue-700 flex items-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                </svg>
+                Invitations Management : <div class="mb-4 text-gray-700 font-medium">
+    Total Invitations: <span class="text-blue-600 font-bold">{{ invites_count }}</span>
+</div>
+            </h1>
+        </div>
+
+        <form method="get" class="mb-8 p-5 rounded-lg border border-blue-100 bg-blue-50/50 flex flex-wrap items-end gap-x-6 gap-y-4">
+            <h2 class="text-xl font-semibold text-blue-700 w-full mb-2">Filter Invitations</h2>
+
+            <div class="flex flex-col">
+                <label for="event" class="text-sm font-medium text-gray-700 mb-1">Event:</label>
+                <select name="event" id="event" class="border border-gray-300 rounded-lg px-4 py-2 bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                    <option value="">-- All Events --</option>
+                    {% for event in events %}
+                    <option value="{{ event.id }}" {% if selected_event_id == event.id %}selected{% endif %}>
+                        {{ event.event_name }} ({{ event.expiration_date|date:"Y-m-d" }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col">
+                <label for="search" class="text-sm font-medium text-gray-700 mb-1">Search (Name or Email):</label>
+                <input type="text" name="search" id="search" value="{{ search_query }}" placeholder="Name or Email"
+                    class="border border-gray-300 rounded-lg px-4 py-2 bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+            </div>
+
+            <div class="flex flex-col">
+                <label for="status" class="text-sm font-medium text-gray-700 mb-1">Status:</label>
+                <select name="status" id="status" class="border border-gray-300 rounded-lg px-4 py-2 bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                    <option value="">-- All --</option>
+                    <option value="sent" {% if request.GET.status == 'sent' %}selected{% endif %}>Sent</option>
+                    <option value="not_sent" {% if request.GET.status == 'not_sent' %}selected{% endif %}>Not Sent</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col">
+                <label for="used" class="text-sm font-medium text-gray-700 mb-1">Used:</label>
+                <select name="used" id="used" class="border border-gray-300 rounded-lg px-4 py-2 bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                    <option value="">-- All --</option>
+                    <option value="yes" {% if request.GET.used == 'yes' %}selected{% endif %}>Yes</option>
+                    <option value="no" {% if request.GET.used == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col">
+                <label for="confirmed" class="text-sm font-medium text-gray-700 mb-1">Confirmed:</label>
+                <select name="confirmed" id="confirmed" class="border border-gray-300 rounded-lg px-4 py-2 bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                    <option value="">-- All --</option>
+                    <option value="yes" {% if request.GET.confirmed == 'yes' %}selected{% endif %}>Yes</option>
+                    <option value="no" {% if request.GET.confirmed == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg shadow-md transition duration-200 flex items-center gap-1 font-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v3a1 1 0 01-.293.707L12 11.414V15a1 1 0 01-.293.707l-2 2A1 1 0 018 17v-5.586L3.293 6.707A1 1 0 013 6V3z" clip-rule="evenodd" />
+                </svg>
+                Apply Filters
+            </button>
+        </form>
+
+        <form method="post" id="invites-form">
+            {% csrf_token %}
+            <input type="hidden" name="event" value="{{ selected_event_id }}">
+
+            <div class="overflow-x-auto shadow-lg rounded-xl border border-gray-200 max-h-[75vh] overflow-y-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm text-gray-700">
+                    <thead class="bg-blue-50 sticky top-0 z-10 text-xs uppercase tracking-wider font-semibold text-gray-600">
+                        <tr>
+                            <th class="p-4 border-r border-gray-200 text-center">
+                                <input type="checkbox" id="select-all" class="accent-blue-600 scale-125 rounded">
+                            </th>
+                            <th class="p-4 border-r border-gray-200 text-left">Email</th>
+                            <th class="p-4 border-r border-gray-200 text-left">Event</th>
+                            <th class="p-4 border-r border-gray-200 text-center">QR Code</th>
+                            <th class="p-4 border-r border-gray-200 text-center">Status</th>
+                            <th class="p-4 border-r border-gray-200 text-left">Last Name</th>
+                            <th class="p-4 border-r border-gray-200 text-left">First Name</th>
+                            <th class="p-4 border-r border-gray-200 text-left">Identifier</th>
+                            <th class="p-4 border-r border-gray-200 text-left">Matricule</th>
+                            <th class="p-4 border-r border-gray-200 text-left">Group</th>
+                            <th class="p-4 border-r border-gray-200 text-left">Year</th>
+                            <th class="p-4 border-r border-gray-200 text-center">Used</th>
+                            <th class="p-4 text-center">Confirmed</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 bg-white">
+                        {% for invite in invites %}
+                        <tr class="hover:bg-blue-50 transition duration-150">
+                            <td class="p-4 border-r text-center">
+                                <input type="checkbox" name="selected_invites" value="{{ invite.id }}" class="accent-blue-600 scale-110 rounded">
+                            </td>
+                            <td class="p-4 border-r font-medium text-blue-600">{{ invite.email }}</td>
+                            <td class="p-4 border-r text-xs font-medium text-gray-500">{{ invite.event.event_name }}</td>
+                            <td class="p-4 border-r text-center">
+                                {% if invite.qr_code %}
+                                    <img src="{{ invite.qr_code.url }}" alt="QR Code" class="h-10 w-10 object-contain mx-auto rounded-sm border border-gray-300 p-0.5 shadow-sm">
+                                {% else %}
+                                    <span class="text-gray-400 italic text-xs">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 border-r text-center">
+                                {% if invite.sent %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                        Sent
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                                        Not Sent
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 border-r">{{ invite.person.nom|default:"—" }}</td>
+                            <td class="p-4 border-r">{{ invite.person.prenom|default:"—" }}</td>
+                            <td class="p-4 border-r text-xs text-gray-500">{{ invite.person.identifiant|default:"—" }}</td>
+                            <td class="p-4 border-r text-xs text-gray-500">{{ invite.person.matriculeEtudiant|default:"—" }}</td>
+                            <td class="p-4 border-r font-medium  text-gray-500">{{ invite.person.groupe|default:"—" }}</td>
+                            <td class="p-4 border-r text-xs text-gray-500">{{ invite.person.academic_year|default:"—" }}</td>
+                            <td class="p-4 border-r text-center">
+                                {% if invite.used %}
+                                    <span class="text-green-500 font-medium text-xs">Yes</span>
+                                {% else %}
+                                    <span class="text-red-500 font-medium text-xs">No</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 text-center">
+                                {% if invite.confirmed %}
+                                    <span class="text-green-500 font-medium text-xs">Yes</span>
+                                {% else %}
+                                    <span class="text-red-500 font-medium text-xs">No</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="13" class="text-center text-gray-500 py-10 text-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 inline-block mr-2 align-text-bottom" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.836 10H14m-5 0h3.5M9 5h.582m15.836 10H14m-5 0h3.5" />
+                                </svg>
+                                No invitations found matching the current filters.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-8 flex flex-wrap gap-4 justify-end">
+                <button type="submit" formaction="{% url 'resend-selected-invites' %}" class="bg-blue-600 hover:bg-blue-700 text-white px-7 py-3 rounded-xl shadow-lg transition duration-200 font-bold flex items-center gap-2 transform hover:scale-[1.02]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                    </svg>
+                    Resend Selected Emails
+                </button>
+
+                <button type="submit" id="delete-btn" formaction="{% url 'delete-selected-invites' %}" class="bg-red-500 hover:bg-red-600 text-white px-7 py-3 rounded-xl shadow-lg transition duration-200 font-bold flex items-center gap-2 transform hover:scale-[1.02]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    Delete Selected
+                </button>
+                <!-- Export CSV button -->
+<a href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}export=csv"
+   class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-md transition duration-200 font-semibold flex items-center gap-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M3 10a1 1 0 011-1h3V4a1 1 0 112 0v5h3a1 1 0 110 2H9v5a1 1 0 11-2 0v-5H4a1 1 0 01-1-1z" />
+    </svg>
+    Export CSV
+</a>
+            </div>
+        </form>
+
+    </div>
+</main>
+
+<script>
+    // Select/Deselect All
+    const selectAll = document.getElementById('select-all');
+    const checkboxes = document.querySelectorAll('input[name="selected_invites"]');
+
+    // Function to update the selectAll checkbox state
+    const updateSelectAll = () => {
+        const allChecked = Array.from(checkboxes).length > 0 && Array.from(checkboxes).every(c => c.checked);
+        const someChecked = Array.from(checkboxes).some(c => c.checked);
+        
+        selectAll.checked = allChecked;
+        // Optional: Use indeterminate state if supported for partial selection
+        selectAll.indeterminate = someChecked && !allChecked;
+    };
+
+    selectAll?.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = selectAll.checked);
+        updateSelectAll();
+    });
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateSelectAll);
+    });
+
+    // Run once on load to set initial indeterminate state if any are pre-checked (unlikely, but good practice)
+    document.addEventListener('DOMContentLoaded', updateSelectAll);
+
+    // Confirmation before deletion
+    document.getElementById('delete-btn')?.addEventListener('click', function(e) {
+        const selected = document.querySelectorAll('input[name="selected_invites"]:checked');
+        if (selected.length === 0) {
+            // Use a slightly nicer alert or modal in a real app
+            alert("Please select at least one invite to delete.");
+            e.preventDefault();
+            return;
+        }
+        if (!confirm("⚠️ WARNING: You are about to delete " + selected.length + " selected invite(s). This action cannot be undone. Are you sure you want to proceed?")) {
+            e.preventDefault();
+        }
+    });
+</script>
+
+{% endblock %}

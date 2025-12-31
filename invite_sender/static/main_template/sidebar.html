@@ -1,0 +1,101 @@
+{% load static %}
+
+<!doctype html>
+<html lang="zxx">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}Invites{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+
+<body class="min-h-screen bg-gray-100" x-data="{ sidebarOpen: true }">
+
+  <!-- Sidebar -->
+  <aside class="fixed inset-y-0 left-0 bg-white shadow-xl z-30 transition-all duration-300 ease-in-out"
+         :class="sidebarOpen ? 'w-64' : 'w-20'">
+    <div class="flex flex-col h-full p-6">
+      
+      <!-- Sidebar header -->
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-bold text-blue-600" x-show="sidebarOpen" x-transition>Tableau de Bord</h1>
+        <!-- Hamburger always -->
+<button @click="sidebarOpen = !sidebarOpen" class="text-gray-500 hover:text-gray-700 focus:outline-none">
+  <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+    <rect y="4" width="24" height="2" rx="1"></rect>
+    <rect y="11" width="24" height="2" rx="1"></rect>
+    <rect y="18" width="24" height="2" rx="1"></rect>
+  </svg>
+</button>
+      </div>
+
+      <!-- Divider line under title -->
+      <div class="border-b border-blue-200 mb-6" x-show="sidebarOpen" x-transition></div>
+
+      <!-- Navigation -->
+      <nav class="flex flex-col gap-2 flex-1">
+        <a href="{% url 'upload_file' %}" 
+           class="flex items-center gap-3 py-2 px-4 rounded text-blue-600 hover:bg-blue-100 transition" 
+           :class="!sidebarOpen && 'justify-center'">
+          <span x-show="sidebarOpen" x-transition>Créer une Invitation</span>
+          <span x-show="!sidebarOpen" x-transition>📄</span>
+        </a>
+
+        <!-- Events dropdown -->
+        <div x-data="{ open: false }">
+          <button @click="open = !open" 
+                  class="flex items-center justify-between py-2 px-4 rounded text-blue-600 hover:bg-blue-100 w-full transition" 
+                  :class="!sidebarOpen && 'justify-center'">
+            <span x-show="sidebarOpen" x-transition>Événements</span>
+            <span x-show="!sidebarOpen" x-transition>📅</span>
+            <svg :class="{ 'rotate-180': open }" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-show="sidebarOpen" x-transition>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+          <div x-show="open && sidebarOpen" class="flex flex-col pl-4 mt-2 space-y-1" x-cloak>
+            <a href="{% url 'event-list' %}" class="block py-2 px-4 rounded text-blue-600 hover:bg-blue-100 transition">Liste des Événements</a>
+            <a href="{% url 'event-add' %}" class="block py-2 px-4 rounded text-blue-600 hover:bg-blue-100 transition">Ajouter un Événement</a>
+          </div>
+        </div>
+
+        <a href="{% url 'invite-list' %}" 
+           class="flex items-center gap-3 py-2 px-4 rounded text-blue-600 hover:bg-blue-100 transition"
+           :class="!sidebarOpen && 'justify-center'">
+          <span x-show="sidebarOpen" x-transition>Invitations</span>
+          <span x-show="!sidebarOpen" x-transition>✉️</span>
+        </a>
+      </nav>
+
+      <!-- Sidebar bottom optional logout for desktop -->
+      <div class="mt-auto flex justify-center" x-show="sidebarOpen" x-transition>
+        <button class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="flex flex-col transition-all duration-300" :class="sidebarOpen ? 'ml-64' : 'ml-20'">
+    
+    <!-- Navbar -->
+    <header class="flex items-center justify-between bg-white shadow px-6 py-4">
+      <button @click="sidebarOpen = !sidebarOpen" class="text-gray-500 focus:outline-none md:hidden">
+        <!-- Hamburger icon -->
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <h2 class="text-xl font-semibold"></h2>
+      <button class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">Logout</button>
+    </header>
+
+    <!-- Page Content -->
+    <main class="p-6">
+      {% block content %}
+      <!-- Your page content goes here -->
+      {% endblock %}
+    </main>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% include "main_template/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto mt-10 bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
+
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-8">
+    <h2 class="text-3xl font-bold text-[#0072ef] flex items-center gap-2">
+      Events
+    </h2>
+    <a href="{% url 'event-add' %}" 
+       class="bg-[#0072ef] hover:bg-[#005bd1] text-white px-5 py-2.5 rounded-lg shadow-md font-semibold transition">
+      + Add Event
+    </a>
+  </div>
+
+  <!-- Table -->
+  <div class="overflow-x-auto border rounded-xl shadow-inner">
+    <table class="min-w-full border-collapse text-sm">
+      <thead class="bg-[#0072ef] text-white uppercase text-xs sticky top-0 z-10">
+        <tr>
+          <th class="p-4 text-left border border-[#0072ef]/10">Event Name</th>
+          <th class="p-4 text-left border border-[#0072ef]/10">Date</th>
+          <th class="p-4 text-center border border-[#0072ef]/10">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for event in events %}
+        <tr class="hover:bg-blue-50 transition duration-150">
+          <td class="p-4 border">{{ event.event_name }}</td>
+          <td class="p-4 border">{{ event.expiration_date|date:"Y-m-d" }}</td>
+          <td class="p-4 border text-center">
+            <div class="flex justify-center gap-3">
+              <a href="{% url 'event-edit' event.pk %}" 
+                 class="bg-yellow-400 hover:bg-yellow-500 text-white px-4 py-1.5 rounded-md text-sm font-medium transition shadow-sm">
+                 Edit
+              </a>
+              <a href="{% url 'event-delete' event.pk %}" 
+                 class="bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 rounded-md text-sm font-medium transition shadow-sm">
+                Delete
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="3" class="text-center text-gray-500 py-6 italic">
+            No events have been created yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+invite_sender/db.sqlite3
+invite_sender/media
+.env
+.myenv/
+.vscode/

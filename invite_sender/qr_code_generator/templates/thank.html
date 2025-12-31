@@ -1,0 +1,40 @@
+{% extends "main_template/baseClient.html" %}
+{% load static %}
+{% block content %}
+
+<div class="max-w-3xl mx-auto mt-12 p-6 bg-white rounded-2xl shadow-lg text-gray-800">
+
+    <!-- Header -->
+    <div class="text-center mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold text-green-600 mb-2">🎉 Félicitations !</h1>
+        <p class="text-gray-600 text-lg">
+            Votre inscription est confirmée pour :
+        </p>
+    </div>
+
+    <!-- Event Card -->
+    <div class="bg-gray-100 p-6 rounded-xl shadow-inner text-center">
+        <p class="text-xl font-semibold mb-2">
+            Cérémonie de Remise des Diplômes SESAME 2024-2025
+        </p>
+        <p class="text-gray-500 text-sm mb-4">
+            Date de l’événement : {{ invite.event.expiration_date|date:"j F Y" }}
+        </p>
+        <p class="text-gray-500 text-sm mb-4">
+            <strong>UTICA Rue Ferjani Belhaj Ammar n°4 Cité Elkhadhra</strong>
+        </p>
+        <p class="mt-2 text-green-600 font-medium">
+            {{ person.prenom }} {{ person.nom }} — Invitation confirmée
+        </p>
+
+        <p class="mt-4 text-gray-600">
+            Vous recevrez un QR code qui vous permettra d’accéder à la cérémonie.
+        </p>
+        <p class="mt-2 text-gray-600">
+            Nous avons hâte de célébrer votre réussite avec vous !
+        </p>
+    </div>
+
+</div>
+
+{% endblock %}

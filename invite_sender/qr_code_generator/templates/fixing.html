@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🎨 Enhanced QR Code Customizer</title>
+<style>
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 40px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #1e1e1e;
+    color: #e0e0e0;
+    min-height: 100vh;
+    margin: 0;
+    padding: 40px 20px;
+  }
+  h2 { color: #4CAF50; font-weight: 300; border-bottom:1px solid #333; padding-bottom:10px; margin-top:0; }
+  .controls-panel {
+    background: #2a2a2a;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    max-width: 450px;
+  }
+  #container { position: relative; display: inline-block; margin-top: 20px; }
+  #uploaded-image {
+    max-width: 100%; height: auto; border-radius: 8px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+    min-height: 200px; background: #333; display:block; opacity:1;
+  }
+  #qr-code {
+    position: absolute; top: 10px; left: 10px; cursor: grab;
+    border-radius: 6px; padding:5px; overflow:hidden;
+    border:1px solid rgba(255,255,255,0.2); transition: background 0.3s, border-color 0.3s;
+    width:120px; height:120px;
+  }
+  #qr-code:active { cursor: grabbing; }
+  input[type="file"] { display:block; margin-bottom:20px; padding:5px; border:1px solid #555; border-radius:4px; background:#333; color:#eee; }
+  #palette-panel { display:flex; flex-direction:column; gap:20px; background:#2a2a2a; padding:20px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.5); align-items:center; min-width:120px; }
+  #palette { display:grid; grid-template-columns:repeat(2,1fr); gap:15px; }
+  .color-box { width:40px; height:40px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:0.2s; box-shadow:0 2px 5px rgba(0,0,0,0.4); }
+  .color-box:hover, .color-box.selected { transform:scale(1.15); border-color:#4CAF50; }
+  #options { display:flex; flex-direction:column; gap:15px; margin-top:25px; padding-top:15px; border-top:1px solid #333; }
+  label { display:flex; align-items:center; gap:10px; font-size:15px; cursor:pointer; }
+  input[type="checkbox"] { width:18px; height:18px; }
+  input[type="color"] { height:30px; width:60px; padding:0; border:none; background:none; }
+  #resize-controls { display:flex; align-items:center; gap:10px; margin-bottom:15px; padding:10px; background:#333; border-radius:6px; }
+  #resize-controls label { font-size:14px; color:#bbb; }
+  #resize-controls input[type="number"] { width:60px; padding:5px; border:1px solid #555; background:#1e1e1e; color:#eee; border-radius:4px; text-align:center; }
+  #resize-btn { padding:6px 12px; background:#007bff; color:white; border:none; border-radius:4px; cursor:pointer; transition:background 0.2s; }
+  #resize-btn:hover { background:#0056b3; }
+  #save-btn { width:100%; margin-top:30px; padding:10px 16px; background:#4CAF50; color:#1e1e1e; border:none; border-radius:6px; cursor:pointer; font-weight:bold; transition:background 0.2s, transform 0.2s; }
+  #save-btn:hover { background:#66BB6A; transform:translateY(-2px); }
+  input[type="range"] { width:100px; }
+</style>
+</head>
+<body>
+<div class="controls-panel">
+  <h2>Upload Image & Customize QR</h2>
+  <input type="file" id="imageInput" accept="image/*" />
+  <div id="container">
+    <img id="uploaded-image" alt="Uploaded background image" />
+    <canvas id="qr-code" width="120" height="120"></canvas>
+  </div>
+
+  <div id="resize-controls">
+      <label for="qr-width">Width (px):</label>
+      <input type="number" id="qr-width" value="120" min="50" max="500">
+      <label for="qr-height">Height (px):</label>
+      <input type="number" id="qr-height" value="120" min="50" max="500">
+      <button id="resize-btn">Apply Size</button>
+  </div>
+
+  <div id="options">
+    <h3>QR Styling Options</h3>
+    <label><input type="checkbox" id="transparent-bg" /> Transparent Background</label>
+    <label>Background Color: <input type="color" id="bg-color-picker" value="#ffffff" /></label>
+    <label>Background Transparency:
+      <input type="range" id="bg-opacity-slider" min="0" max="1" step="0.05" value="1">
+      <span id="bg-opacity-value">1</span>
+    </label>
+    <label>Image Transparency:
+      <input type="range" id="img-opacity-slider" min="0" max="1" step="0.05" value="1">
+      <span id="img-opacity-value">1</span>
+    </label>
+  </div>
+  <button id="save-btn">💾 Save Configuration</button>
+</div>
+
+<div id="palette-panel">
+  <h3>Image Palette</h3>
+  <div id="palette"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/colorthief/dist/color-thief.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script>
+const imageInput = document.getElementById('imageInput');
+const uploadedImage = document.getElementById('uploaded-image');
+const qrCanvas = document.getElementById('qr-code');
+const container = document.getElementById('container');
+const paletteDiv = document.getElementById('palette');
+const saveBtn = document.getElementById('save-btn');
+const transparentCheckbox = document.getElementById('transparent-bg');
+const bgColorPicker = document.getElementById('bg-color-picker');
+const qrWidthInput = document.getElementById('qr-width');
+const qrHeightInput = document.getElementById('qr-height');
+const resizeBtn = document.getElementById('resize-btn');
+const bgOpacitySlider = document.getElementById('bg-opacity-slider');
+const bgOpacityValue = document.getElementById('bg-opacity-value');
+const imgOpacitySlider = document.getElementById('img-opacity-slider');
+const imgOpacityValue = document.getElementById('img-opacity-value');
+
+let currentColor = "#000000";
+let isDragging = false;
+let offsetX, offsetY;
+const defaultQRText = "https://google.com";
+
+function rgbToHex(rgb) {
+    const result = rgb.match(/\d+\.?\d*/g);
+    if(!result) return '#000000';
+    return '#' + result.slice(0,3).map(x=>{ const hex=parseInt(x).toString(16); return hex.length===1?'0'+hex:hex; }).join('');
+}
+function alphaToHex(alpha){ const hex=Math.round(alpha*255).toString(16); return hex.length===1?'0'+hex:hex; }
+
+function generateQRCode(text, color){
+    const isTransparent = transparentCheckbox.checked;
+    const bgHex = bgColorPicker.value;
+    const alpha = parseFloat(bgOpacitySlider.value);
+    const qrLightColor = isTransparent ? '#00000000' : bgHex + alphaToHex(alpha);
+    const hexColor = color.startsWith('rgb') ? rgbToHex(color) : color;
+    qrCanvas.style.background = 'none';
+    QRCode.toCanvas(qrCanvas,text,{width:qrCanvas.width,color:{dark:hexColor,light:qrLightColor},margin:2})
+      .catch(err=>console.error('QR generation error:',err));
+}
+
+// Palette
+function displayPalette(palette){
+    paletteDiv.innerHTML="";
+    palette.forEach(color=>{
+        const div=document.createElement("div");
+        const rgb=`rgb(${color[0]},${color[1]},${color[2]})`;
+        div.classList.add("color-box");
+        div.style.background=rgb;
+        div.addEventListener("click",e=>{
+            paletteDiv.querySelectorAll('.color-box').forEach(box=>box.classList.remove('selected'));
+            e.target.classList.add('selected');
+            currentColor=rgb;
+            generateQRCode(defaultQRText,currentColor);
+        });
+        paletteDiv.appendChild(div);
+    });
+}
+
+// Image upload
+imageInput.addEventListener('change', e=>{
+    const file=e.target.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=event=>uploadedImage.src=event.target.result;
+    reader.readAsDataURL(file);
+});
+
+uploadedImage.onload=function(){
+    const colorThief=new ColorThief();
+    let palette=[];
+    try{ palette=colorThief.getPalette(uploadedImage,8);} catch(err){ console.error("Color extraction failed:",err);}
+    displayPalette(palette);
+    const firstColor=palette[0]||[0,0,0];
+    currentColor=`rgb(${firstColor[0]},${firstColor[1]},${firstColor[2]})`;
+    const firstColorBox=paletteDiv.querySelector('.color-box');
+    if(firstColorBox) firstColorBox.classList.add('selected');
+    generateQRCode(defaultQRText,currentColor);
+};
+
+// Events
+transparentCheckbox.addEventListener("change", ()=>generateQRCode(defaultQRText,currentColor));
+bgColorPicker.addEventListener("input", ()=>generateQRCode(defaultQRText,currentColor));
+bgOpacitySlider.addEventListener("input", ()=>{
+    bgOpacityValue.textContent=bgOpacitySlider.value;
+    generateQRCode(defaultQRText,currentColor);
+});
+imgOpacitySlider.addEventListener("input", ()=>{
+    imgOpacityValue.textContent=imgOpacitySlider.value;
+    uploadedImage.style.opacity=imgOpacitySlider.value;
+});
+resizeBtn.addEventListener('click', ()=>{
+    const newWidth=parseInt(qrWidthInput.value);
+    const newHeight=parseInt(qrHeightInput.value);
+    if(isNaN(newWidth)||isNaN(newHeight)||newWidth<50||newHeight<50){
+        alert("Width/Height must be ≥50px"); return;
+    }
+    qrCanvas.width=newWidth; qrCanvas.height=newHeight;
+    qrCanvas.style.width=newWidth+'px'; qrCanvas.style.height=newHeight+'px';
+    generateQRCode(defaultQRText,currentColor);
+});
+
+// Drag QR
+qrCanvas.addEventListener("mousedown", e=>{ isDragging=true; qrCanvas.style.cursor='grabbing'; const rect=qrCanvas.getBoundingClientRect(); offsetX=e.clientX-rect.left; offsetY=e.clientY-rect.top; });
+document.addEventListener("mousemove", e=>{
+    if(!isDragging) return;
+    const rect=container.getBoundingClientRect();
+    let newLeft=e.clientX-rect.left-offsetX;
+    let newTop=e.clientY-rect.top-offsetY;
+    newLeft=Math.max(0,Math.min(newLeft,rect.width-qrCanvas.offsetWidth));
+    newTop=Math.max(0,Math.min(newTop,rect.height-qrCanvas.offsetHeight));
+    qrCanvas.style.left=newLeft+'px';
+    qrCanvas.style.top=newTop+'px';
+});
+document.addEventListener("mouseup", ()=>{ isDragging=false; qrCanvas.style.cursor='grab'; });
+
+// Save
+saveBtn.addEventListener("click", ()=>{
+    const data={
+        image: uploadedImage.src,
+        color: currentColor,
+        transparent: transparentCheckbox.checked,
+        bgColor: bgColorPicker.value,
+        bgOpacity: bgOpacitySlider.value,
+        imgOpacity: imgOpacitySlider.value,
+        qrPosition:{top:qrCanvas.style.top,left:qrCanvas.style.left},
+        qrSize:{width:qrCanvas.width+'px',height:qrCanvas.height+'px'}
+    };
+    localStorage.setItem("qrConfig",JSON.stringify(data));
+    alert("✅ Configuration saved!");
+});
+
+// Load
+window.addEventListener('load', ()=>{
+    const saved=localStorage.getItem("qrConfig");
+    if(!saved){ generateQRCode(defaultQRText,currentColor); return; }
+    const data=JSON.parse(saved);
+    currentColor=data.color;
+    transparentCheckbox.checked=data.transparent;
+    bgColorPicker.value=data.bgColor||"#ffffff";
+    bgOpacitySlider.value=data.bgOpacity||1;
+    bgOpacityValue.textContent=bgOpacitySlider.value;
+    imgOpacitySlider.value=data.imgOpacity||1;
+    imgOpacityValue.textContent=imgOpacitySlider.value;
+    uploadedImage.src=data.image;
+    uploadedImage.style.opacity=imgOpacitySlider.value;
+    const savedWidth=parseInt(data.qrSize.width);
+    const savedHeight=parseInt(data.qrSize.height);
+    qrWidthInput.value=savedWidth;
+    qrHeightInput.value=savedHeight;
+    qrCanvas.style.width=savedWidth+'px';
+    qrCanvas.style.height=savedHeight+'px';
+    qrCanvas.width=savedWidth;
+    qrCanvas.height=savedHeight;
+    qrCanvas.style.top=data.qrPosition.top;
+    qrCanvas.style.left=data.qrPosition.left;
+
+    const restoreLogic=()=>{
+        const colorThief=new ColorThief();
+        const palette=colorThief.getPalette(uploadedImage,8);
+        displayPalette(palette);
+        paletteDiv.querySelectorAll('.color-box').forEach(box=>{ if(box.style.backgroundColor===currentColor) box.classList.add('selected'); });
+        generateQRCode(defaultQRText,currentColor);
+    };
+    if(uploadedImage.complete && uploadedImage.naturalHeight!==0) restoreLogic();
+    else uploadedImage.onload=restoreLogic;
+});
+</script>
+</body>
+</html>

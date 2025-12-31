@@ -1,0 +1,190 @@
+{% load static %}
+
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Tableau de Bord | Invites{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Utility classes for transitions and rotation */
+    .rotate-180 { transform: rotate(180deg); }
+    .transition-transform { transition: transform 0.3s ease; }
+    /* Mobile-specific class for the overlay */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-800">
+
+  <div id="sidebarOverlay" class="hidden md:hidden sidebar-overlay"></div>
+
+  <aside id="sidebar" class="fixed inset-y-0 left-0 bg-white shadow-2xl z-40 transition-all duration-300 ease-in-out w-64 md:translate-x-0 -translate-x-full">
+    <div class="flex flex-col h-full p-4">
+      <div class="flex items-center justify-between p-2 mb-6">
+        <h1 id="sidebarTitle" class="text-xl font-extrabold text-blue-600 tracking-wide transition-opacity duration-300">
+          <span class="block">Mon Tableau</span>
+          <span class="block -mt-1 text-sm font-light text-gray-500">Invitations</span>
+        </h1>
+        <button id="toggleSidebar" class="text-gray-500 hover:text-blue-600 focus:outline-none p-1 rounded transition hidden md:block" aria-label="Toggle Sidebar">
+          <svg class="w-6 h-6 transition-transform duration-300" id="collapseIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="flex flex-col gap-1 flex-1">
+
+        <a href="{% url 'upload_file' %}" class="flex items-center gap-3 py-2 px-4 rounded-lg font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 transition duration-150">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <span class="sidebar-text">Créer une Invitation</span>
+        </a>
+
+        <div>
+          <button id="toggleEvents" class="flex items-center justify-between py-2 px-4 rounded-lg text-gray-700 hover:bg-gray-100 w-full font-medium transition duration-150" aria-expanded="false">
+            <div class="flex items-center gap-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              <span class="sidebar-text">Événements</span>
+            </div>
+            <svg id="arrowIcon" class="w-4 h-4 transition-transform text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+          <div id="eventMenu" class="flex flex-col pl-4 mt-1 space-y-1 hidden">
+            <a href="{% url 'event-list' %}" class="block py-2 px-4 rounded-lg text-gray-600 hover:bg-gray-100 transition duration-150">Liste des Événements</a>
+            <a href="{% url 'event-add' %}" class="block py-2 px-4 rounded-lg text-gray-600 hover:bg-gray-100 transition duration-150">Ajouter un Événement</a>
+          </div>
+        </div>
+
+        <a href="{% url 'invite-list' %}" class="flex items-center gap-3 py-2 px-4 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition duration-150">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+          <span class="sidebar-text">Invitations</span>
+        </a>
+
+      </nav>
+      
+      <div class="mt-auto pt-4 border-t border-gray-100">
+        <button class="flex items-center gap-3 w-full py-2 px-4 rounded-lg text-red-500 hover:bg-red-50 transition duration-150">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+          <a href="{% url 'logout' %}">
+          <span class="sidebar-text">Déconnexion</span>
+        </a>
+        </button>
+      </div>
+
+    </div>
+  </aside>
+
+  <div id="mainContent" class="flex flex-col transition-all duration-300 ml-0 md:ml-64">
+    
+    <header class="flex items-center justify-between bg-white shadow-sm sticky top-0 z-10 px-6 py-4 border-b border-gray-200">
+      
+      <button id="mobileSidebarToggle" class="text-gray-500 hover:text-blue-600 focus:outline-none md:hidden p-1 rounded" aria-label="Open Sidebar">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      
+      <h2 class="text-xl font-semibold text-gray-800"></h2>
+      
+
+
+    </header>
+
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarTitle = document.getElementById('sidebarTitle');
+    const mainContent = document.getElementById('mainContent');
+    const sidebarTexts = document.querySelectorAll('.sidebar-text');
+    const toggleSidebarBtn = document.getElementById('toggleSidebar');
+    const collapseIcon = document.getElementById('collapseIcon');
+    const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const toggleEventsBtn = document.getElementById('toggleEvents');
+    const eventMenu = document.getElementById('eventMenu');
+    const arrowIcon = document.getElementById('arrowIcon');
+
+    let sidebarOpen = true; // Default to open on desktop
+
+    // --- Sidebar Toggle Logic (Desktop) ---
+    function toggleSidebarDesktop() {
+      sidebarOpen = !sidebarOpen;
+      
+      if (sidebarOpen) {
+        // Expand
+        sidebar.classList.replace('w-20', 'w-64');
+        sidebarTitle.classList.remove('opacity-0', 'hidden');
+        sidebarTexts.forEach(el => el.classList.remove('hidden'));
+        mainContent.classList.replace('md:ml-20', 'md:ml-64');
+        collapseIcon.classList.remove('rotate-180');
+      } else {
+        // Collapse
+        sidebar.classList.replace('w-64', 'w-20');
+        sidebarTitle.classList.add('opacity-0', 'hidden');
+        sidebarTexts.forEach(el => el.classList.add('hidden'));
+        mainContent.classList.replace('md:ml-64', 'md:ml-20');
+        collapseIcon.classList.add('rotate-180');
+        // Close dropdown when collapsing
+        if (!eventMenu.classList.contains('hidden')) {
+             eventMenu.classList.add('hidden');
+             arrowIcon.classList.remove('rotate-180');
+        }
+      }
+    }
+
+    // --- Sidebar Toggle Logic (Mobile) ---
+    function toggleMobileSidebar() {
+        const isOpen = sidebar.classList.contains('translate-x-0');
+        
+        if (isOpen) {
+            // Close mobile sidebar
+            sidebar.classList.replace('translate-x-0', '-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        } else {
+            // Open mobile sidebar
+            sidebar.classList.replace('-translate-x-full', 'translate-x-0');
+            sidebarOverlay.classList.remove('hidden');
+        }
+    }
+
+    // Event Listeners
+    if(toggleSidebarBtn) {
+        toggleSidebarBtn.addEventListener('click', toggleSidebarDesktop);
+    }
+    
+    mobileSidebarToggle.addEventListener('click', toggleMobileSidebar);
+    sidebarOverlay.addEventListener('click', toggleMobileSidebar); // Close when clicking overlay
+
+    // Initial desktop check for collapsed state (optional, can be removed if always open)
+    if (window.innerWidth < 768) {
+        sidebarOpen = false;
+    }
+    
+    // Dropdown toggle for "Événements"
+    toggleEventsBtn.addEventListener('click', () => {
+      // Only toggle if sidebar is NOT collapsed on desktop, OR if it IS mobile
+      if (sidebarOpen || window.innerWidth < 768) {
+        eventMenu.classList.toggle('hidden');
+        arrowIcon.classList.toggle('rotate-180');
+        toggleEventsBtn.setAttribute('aria-expanded', eventMenu.classList.contains('hidden') ? 'false' : 'true');
+      }
+    });
+
+    // Collapse dropdown on desktop if sidebar is closed and user clicks "Événements"
+    toggleEventsBtn.addEventListener('click', (e) => {
+        if (!sidebarOpen && window.innerWidth >= 768) {
+            // Prevent default action of opening the menu if sidebar is collapsed
+            e.preventDefault();
+        }
+    });
+  </script>
+</body>
+</html>

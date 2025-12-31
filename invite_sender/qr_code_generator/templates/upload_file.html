@@ -1,0 +1,106 @@
+{% include "main_template/base.html" %}
+{% load static %}
+
+{% block content %}
+<main class="min-h-screen flex flex-col items-center pt-10 px-4 bg-gray-100">
+
+    <!-- Upload Form Card -->
+    <div class="bg-white shadow-lg rounded-2xl p-8 w-full max-w-md border border-[#465fff]/30">
+        <h2 class="text-2xl font-bold text-[#465fff] mb-6 text-center">Create Invitations</h2>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col items-center gap-6 w-full">
+            {% csrf_token %}
+
+            <!-- Event Selector -->
+            <div class="w-full">
+                {{ form.event }}
+            </div>
+
+            <!-- Drag & Drop Upload Area -->
+            <div id="dropzone" 
+                 class="w-full h-64 flex flex-col items-center justify-center border-4 border-dashed border-[#465fff]/50 rounded-xl hover:border-[#465fff] transition-all cursor-pointer relative bg-[#465fff]/5">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-[#465fff]/70 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M12 12v6m0 0l-3-3m3 3l3-3M4 12h16" />
+                </svg>
+                <span class="text-[#465fff] font-medium text-lg text-center">Click or Drag & Drop File</span>
+                <span id="file-name" class="mt-2 text-[#465fff]/70 text-sm text-center"></span>
+
+                <!-- Hidden File Input -->
+                {{ form.file }}
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" 
+                    class="bg-[#465fff] hover:bg-[#354edb] text-white px-10 py-4 rounded-xl text-lg font-semibold shadow-lg transition-transform transform hover:scale-105">
+                Create
+            </button>
+        </form>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="text-center">
+            <svg class="animate-spin h-16 w-16 text-[#465fff] mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span class="text-white text-lg font-semibold">Processing, please wait...</span>
+        </div>
+    </div>
+
+</main>
+
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-upload'); 
+const fileName = document.getElementById('file-name');
+
+dropzone.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        if (!file.name.endsWith('.xlsx')) {
+            alert("Only Excel files (.xlsx) are allowed!");
+            fileInput.value = '';
+            fileName.textContent = '';
+        } else {
+            fileName.textContent = file.name;
+        }
+    }
+});
+
+dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('border-[#465fff]', 'bg-[#465fff]/10');
+});
+
+dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('border-[#465fff]', 'bg-[#465fff]/10');
+});
+
+dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('border-[#465fff]', 'bg-[#465fff]/10');
+
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        const file = files[0];
+        if (!file.name.endsWith('.xlsx')) {
+            alert("Only Excel files (.xlsx) are allowed!");
+            fileInput.value = '';
+            fileName.textContent = '';
+        } else {
+            fileInput.files = files;
+            fileName.textContent = file.name;
+        }
+    }
+});
+
+const form = document.querySelector('form');
+form.addEventListener('submit', () => {
+    document.getElementById('loading-overlay').classList.remove('hidden');
+});
+</script>
+{% endblock %}

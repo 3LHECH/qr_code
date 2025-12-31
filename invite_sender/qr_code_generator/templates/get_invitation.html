@@ -1,0 +1,68 @@
+{% extends "main_template/baseClient.html" %}
+{% load static %}
+
+{% block content %}
+
+<div class="min-h-screen flex items-center justify-center py-10 px-4">
+    <div class="bg-white shadow-2xl rounded-2xl p-8 w-full max-w-md text-gray-800">
+        
+
+        <h1 class="text-2xl font-semibold text-center mb-4">
+            Confirm Your Invitation
+        </h1>
+
+        <p class="text-center text-gray-600 mb-6">
+            You’ve been invited by <span class="font-medium">{{ invite.email }}</span><br>
+            Created on: {{ invite.created_at|date:"F j, Y" }}
+        </p>
+
+        <!-- Error message -->
+        {% if error_message %}
+            <div class="bg-red-500 text-white p-3 rounded mb-4 text-center font-medium">
+                {{ error_message }}
+            </div>
+        {% endif %}
+
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            {{ personForm.non_field_errors }}
+
+            <div>
+                <label for="{{ personForm.nom.id_for_label }}" class="block text-sm font-medium text-gray-700">
+                    Nom
+                </label>
+                {{ personForm.nom }}
+                {% for error in personForm.nom.errors %}
+                    <p class="text-red-600 text-sm mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div>
+                <label for="{{ personForm.prenom.id_for_label }}" class="block text-sm font-medium text-gray-700">
+                    Prénom
+                </label>
+                {{ personForm.prenom }}
+                {% for error in personForm.prenom.errors %}
+                    <p class="text-red-600 text-sm mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div>
+                <label for="{{ personForm.identifiant.id_for_label }}" class="block text-sm font-medium text-gray-700">
+                    Identifiant
+                </label>
+                {{ personForm.identifiant }}
+                {% for error in personForm.identifiant.errors %}
+                    <p class="text-red-600 text-sm mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <button type="submit"
+                class="w-full bg-[#39c1bb] hover:bg-[#2fa8a1] text-white font-semibold py-2 px-4 rounded-lg transition transform hover:scale-105">
+                Confirm Invitation
+            </button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

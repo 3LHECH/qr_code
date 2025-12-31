@@ -1,0 +1,18 @@
+{% include "main_template/base.html" %}
+{% load static %}
+
+{% block title %}Delete Event{% endblock %}
+
+{% block content %}
+
+<h2 class="text-xl font-semibold mb-4">Delete Event</h2>
+
+<p>Are you sure you want to delete <strong>{{ object.event_name }}</strong> scheduled on {{ object.expiration_date|date:"Y-m-d " }}?</p>
+
+<form method="post" class="mt-4 flex gap-3">
+    {% csrf_token %}
+    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg shadow">Delete</button>
+    <a href="{% url 'event-list' %}" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-lg shadow">Cancel</a>
+</form>
+
+{% endblock %}
